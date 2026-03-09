@@ -1,3 +1,13 @@
+import collections
+import collections.abc
+
+# --- Заплатка для совместимости experta с Python 3.10+ ---
+collections.Mapping = collections.abc.Mapping
+collections.Iterable = collections.abc.Iterable
+collections.MutableMapping = collections.abc.MutableMapping
+collections.Sequence = collections.abc.Sequence
+# ---------------------------------------------------------
+
 from experta import Fact
 
 
@@ -5,6 +15,8 @@ class PatientData(Fact):
     """
     Факты о состоянии пациента.
     Возможные ключи:
+    - gender (male, female)
+    - age (в годах)
     - temperature_level (normal, subfebrile, high, critical)
     - disease_duration (в днях)
     - onset (sudden, gradual)
