@@ -1,3 +1,4 @@
+import math
 import collections
 import collections.abc
 
@@ -22,105 +23,139 @@ class ExpertSystemEngine(KnowledgeEngine):
     def _initial_action(self):
         yield Fact(action="diagnose")
 
-    # Правило 1: Диагностика ОРВИ
     @Rule(
         Fact(action="diagnose"),
         Symptom(
-            name="temperature", type=P(lambda x: x in ["нормальная", "субфебрильная"])
+            name="temperature",
+            type=P(lambda x: x in ["нормальная", "субфебрильная"]),
+            q=MATCH.q_temp,
         ),
-        Symptom(name="runny_nose", type=P(lambda x: x in ["умеренный", "сильный"])),
-        Symptom(name="sneezing", type="частое"),
-        Symptom(name="sore_throat", type=P(lambda x: x in ["слабая", "умеренная"])),
+        Symptom(
+            name="runny_nose",
+            type=P(lambda x: x in ["умеренный", "сильный"]),
+            q=MATCH.q_nose,
+        ),
+        Symptom(name="sneezing", type="частое", q=MATCH.q_sneeze),
+        Symptom(
+            name="sore_throat",
+            type=P(lambda x: x in ["слабая", "умеренная"]),
+            q=MATCH.q_throat,
+        ),
     )
-    def rule_001_orvi(self):
-        self.triggered_rules.append("RULE_001: Легкая простуда -> ОРВИ")
+    def rule_001_orvi(self, q_temp, q_nose, q_sneeze, q_throat):
+        CF = 0.85
+        avg = sum([q_temp, q_nose, q_sneeze, q_throat]) / 4
+        p = CF * avg
+        self.triggered_rules.append(f"RULE_001: ОРВИ (P={p:.2f})")
         self.declare(
             Diagnosis(
                 disease="ОРВИ",
-                cf=0.85,
-                treatment="Обильное теплое питье, промывание носа солевым раствором, отдых.",
+                cf=p,
+                treatment="Обильное теплое питье, промывание носа, отдых.",
             )
         )
 
-    # Правило 2: Диагностика гриппа
     @Rule(
         Fact(action="diagnose"),
         Symptom(
-            name="temperature", type=P(lambda x: x in ["высокая", "очень высокая"])
+            name="temperature",
+            type=P(lambda x: x in ["высокая", "очень высокая"]),
+            q=MATCH.q_temp,
         ),
-        PatientData(onset="внезапное"),
-        Symptom(name="body_ache", type="сильная"),
-        Symptom(name="headache", type="выраженная"),
-        Symptom(name="cough", type="сухой"),
+        PatientData(onset="внезапное", q_onset=MATCH.q_onset),
+        Symptom(name="body_ache", type="сильная", q=MATCH.q_ache),
+        Symptom(name="headache", type="выраженная", q=MATCH.q_head),
+        Symptom(name="cough", type="сухой", q=MATCH.q_cough),
     )
-    def rule_002_flu(self):
-        self.triggered_rules.append("RULE_002: Тяжелая вирусная инфекция -> Грипп")
+    def rule_002_flu(self, q_temp, q_onset, q_ache, q_head, q_cough):
+        CF = 0.90
+        avg = sum([q_temp, q_onset, q_ache, q_head, q_cough]) / 5
+        p = CF * avg
+        self.triggered_rules.append(f"RULE_002: Грипп (P={p:.2f})")
         self.declare(
             Diagnosis(
                 disease="Грипп",
-                cf=0.90,
-                treatment="Строгий постельный режим, вызов врача на дом, жаропонижающие (парацетамол/ибупрофен).",
+                cf=p,
+                treatment="Постельный режим, врач на дом, жаропонижающие.",
             )
         )
 
-    # Правило 3: Диагностика ангины
     @Rule(
         Fact(action="diagnose"),
-        Symptom(name="temperature", type="высокая"),
-        Symptom(name="sore_throat", type=P(lambda x: x in ["сильная", "острая"])),
-        Symptom(name="cough", type="отсутствует"),
-        Symptom(name="tonsil_plaque", type="присутствует"),
+        Symptom(name="temperature", type="высокая", q=MATCH.q_temp),
+        Symptom(
+            name="sore_throat",
+            type=P(lambda x: x in ["сильная", "острая"]),
+            q=MATCH.q_throat,
+        ),
+        Symptom(name="cough", type="отсутствует", q=MATCH.q_cough),
+        Symptom(name="tonsil_plaque", type="присутствует", q=MATCH.q_plaque),
     )
-    def rule_003_angina(self):
-        self.triggered_rules.append("RULE_003: Острый тонзиллит -> Ангина")
+    def rule_003_angina(self, q_temp, q_throat, q_cough, q_plaque):
+        CF = 0.80
+        avg = sum([q_temp, q_throat, q_plaque, q_cough]) / 4
+        p = CF * avg
+        self.triggered_rules.append(f"RULE_003: Ангина (P={p:.2f})")
         self.declare(
             Diagnosis(
                 disease="Ангина",
-                cf=0.80,
-                treatment="Обязательная консультация врача для назначения антибиотиков, полоскание горла антисептиками.",
+                cf=p,
+                treatment="Антибиотики по назначению врача, полоскание.",
             )
         )
 
-    # Правило 4: Подозрение на бронхит
     @Rule(
         Fact(action="diagnose"),
         Symptom(
-            name="temperature", type=P(lambda x: x in ["субфебрильная", "высокая"])
+            name="temperature",
+            type=P(lambda x: x in ["субфебрильная", "высокая"]),
+            q=MATCH.q_temp,
         ),
         PatientData(disease_duration=P(lambda x: x > 5)),
-        Symptom(name="cough", type=P(lambda x: x in ["влажный", "с мокротой"])),
-        Symptom(name="chest_pain", type="присутствует"),
+        Symptom(
+            name="cough",
+            type=P(lambda x: x in ["влажный", "с мокротой"]),
+            q=MATCH.q_cough,
+        ),
+        Symptom(name="chest_pain", type="присутствует", q=MATCH.q_pain),
     )
-    def rule_004_bronchitis(self):
-        self.triggered_rules.append("RULE_004: Воспаление бронхов -> Острый бронхит")
+    def rule_004_bronchitis(self, q_temp, q_cough, q_pain):
+        CF = 0.75
+        avg = sum([q_temp, q_pain, q_cough]) / 3
+        p = CF * avg
+        self.triggered_rules.append(f"RULE_004: Острый бронхит (P={p:.2f})")
         self.declare(
             Diagnosis(
-                disease="Острый бронхит",
-                cf=0.75,
-                treatment="Прием муколитиков, ингаляции, исключение раздражителей.",
+                disease="Острый бронхит", cf=p, treatment="Муколитики, ингаляции."
             )
         )
 
-    # Правило 8: Критическое состояние (приоритетное)
     @Rule(
         Fact(action="diagnose"),
         Symptom(
-            name="temperature", type=P(lambda x: x in ["очень высокая", "критическая"])
+            name="temperature",
+            type=P(lambda x: x in ["очень высокая", "критическая"]),
+            q=MATCH.q_temp,
         ),
-        PatientData(meds_reaction=P(lambda x: x in ["слабая", "отсутствует"])),
+        PatientData(
+            meds_reaction=P(lambda x: x in ["слабая", "отсутствует"]),
+            q_meds=MATCH.q_meds,
+        ),
         salience=100,
     )
-    def rule_008_hyperthermia(self):
-        self.triggered_rules.append("RULE_008: Гипертермия -> Критическое состояние!")
+    def rule_008_hyperthermia(self, q_temp, q_meds):
+        CF = 1.0
+        avg = sum([q_temp, q_meds]) / 2
+        p = CF * avg
+        self.triggered_rules.append(f"RULE_008: Критическое состояние! (P={p:.2f})")
         self.declare(
             Diagnosis(
                 disease="КРИТИЧЕСКОЕ СОСТОЯНИЕ (Гипертермия)",
-                cf=1.0,
-                treatment="Немедленный вызов скорой помощи. Физические методы охлаждения.",
+                cf=p,
+                treatment="Вызов скорой помощи!",
             )
         )
 
-    # Сборщик диагнозов
     @Rule(AS.diag << Diagnosis(disease=MATCH.d, cf=MATCH.c, treatment=MATCH.t))
     def collect_diagnoses(self, d, c, t):
         self.diagnoses.append({"disease": d, "cf": c, "treatment": t})

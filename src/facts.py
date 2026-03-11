@@ -17,7 +17,6 @@ class PatientData(Fact):
     Возможные ключи:
     - gender (male, female)
     - age (в годах)
-    - temperature_level (normal, subfebrile, high, critical)
     - disease_duration (в днях)
     - onset (sudden, gradual)
     - meds_reaction (weak, normal)
