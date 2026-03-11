@@ -15,11 +15,11 @@ class PatientData(Fact):
     """
     Факты о состоянии пациента.
     Возможные ключи:
-    - gender (male, female)
-    - age (в годах)
-    - disease_duration (в днях)
-    - onset (sudden, gradual)
-    - meds_reaction (weak, normal)
+    - gender (мужской, женский)
+    - age (количество лет)
+    - disease_duration (количество дней)
+    - onset (внезапное, постепенное)
+    - meds_reaction (слабая, нормальная)
     """
 
     ...
@@ -29,8 +29,9 @@ class Symptom(Fact):
     """
     Факты о наличии симптомов.
     Ожидаются ключи:
-    - name (название симптома: runny_nose, cough, sore_throat, body_ache, etc.)
-    - type/intensity (характер или интенсивность: moderate, severe, dry, wet, etc.)
+    - name (насморк, кашель, ломота в теле и т.д.)
+    - type/intensity (выраженность)
+    - q (коэффициент уверенности (принадлежности))
     """
 
     ...

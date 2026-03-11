@@ -4,7 +4,7 @@ from src.utils import categorize_symptom, fuzzify_temperature, get_symptom_q
 
 
 def input_q(prompt_text: str) -> float:
-    """Функция для безопасного ввода числа от 0 до 10"""
+    """Функция для безопасного ввода числа от 0 до 10."""
     while True:
         try:
             val = input(prompt_text).strip()
@@ -24,7 +24,7 @@ def run_expert_system():
 
     print("=== ЭКСПЕРТНАЯ СИСТЕМА ДИАГНОСТИКИ БОЛЕЗНЕЙ ===")
 
-    # 1. Общие данные пациента
+    # Общие данные пациента
     try:
         duration = int(input("\nДлительность болезни в днях (число): ").strip() or "0")
     except ValueError:
@@ -47,7 +47,7 @@ def run_expert_system():
         )
     )
 
-    # 2. Температура (фазификация)
+    # Температура
     print("\n--- Температура ---")
     try:
         temp_input = float(
@@ -60,7 +60,7 @@ def run_expert_system():
     for t_type, q_val in fuzzy_temps.items():
         engine.declare(Symptom(name="temperature", type=t_type, q=q_val))
 
-    # 3. Качественные симптомы (Ввод от 0 до 10)
+    # Симптомы
     print(
         "\n--- Симптомы (оцените выраженность от 0 до 10, где 0 - нет симптома, "
         "10 - максимальная выраженность) ---"
@@ -110,6 +110,7 @@ def run_expert_system():
         unique_diagnoses.values(), key=lambda x: x["cf"], reverse=True
     )
 
+    # Вывод результатов
     print("\n================ РЕЗУЛЬТАТЫ ==================")
     print("Сработавшие правила и расчет P:")
     for r in engine.triggered_rules:
